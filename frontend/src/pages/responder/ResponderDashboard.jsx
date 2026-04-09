@@ -3,12 +3,30 @@ import { io } from 'socket.io-client';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Badge, Card } from '../../components/ui';
+import { useAuth } from '../../context/AuthContext';
 
 export default function ResponderDashboard() {
   const [incidents, setIncidents] = useState([]);
   const navigate = useNavigate();
+  const { token } = useAuth();
 
   useEffect(() => {
+    const loadIncidents = async () => {
+      try {
+        const response = await fetch('http://localhost:5000/api/incidents', {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        const data = await response.json();
+        if (response.ok) {
+          setIncidents(data.incidents || []);
+        }
+      } catch {
+        setIncidents([]);
+      }
+    };
+
+    if (token) loadIncidents();
+
     const socket = io('http://localhost:5000');
     socket.on('new_incident', (incident) => setIncidents(prev => [incident, ...prev]));
     socket.on('incident_updated', (updated) => {
@@ -40,17 +58,21 @@ export default function ResponderDashboard() {
                     <Badge status={inc.severity} />
                     <span className="text-gray-500 text-xs font-mono">{(new Date(inc.createdAt || Date.now())).toLocaleTimeString()}</span>
                   </div>
-                  <h3 className="text-xl font-bold text-white mb-2">{inc.reportedBy === 'auto' ? 'AI Auto-Detect Crash' : 'Manual SOS Reported'}</h3>
+                  <h3 className="text-xl font-bold text-white mb-2">Incident #{inc.incidentId || inc.id}</h3>
                   <div className="flex items-center gap-2 mt-4 text-xs">
                      <span className="px-2 py-1 bg-gray-800 text-gray-300 rounded border border-gray-700">Status: {inc.status}</span>
-                     <span className="px-2 py-1 bg-gray-800 text-gray-300 rounded border border-gray-700">Lat: {inc.location?.lat.toFixed(4) || 'N/A'}</span>
+                     <span className="px-2 py-1 bg-gray-800 text-gray-300 rounded border border-gray-700">
+                      {Array.isArray(inc.location?.coordinates)
+                        ? `Lat: ${inc.location.coordinates[1].toFixed(4)}`
+                        : 'Location: N/A'}
+                     </span>
                   </div>
                 </div>
                 <div 
                   className="bg-blue-600/10 text-blue-400 p-4 border-t border-blue-600/20 text-center font-bold group-hover:bg-blue-600 group-hover:text-white transition"
                   onClick={() => navigate(`/responder/mission/${inc.id || inc._id}`)}
                 >
-                  REVIEW MISSION DETALS
+                  REVIEW MISSION DETAILS
                 </div>
               </Card>
             </motion.div>

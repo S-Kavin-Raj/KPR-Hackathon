@@ -2,27 +2,38 @@ import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { Card, EmergencyButton, Badge } from '../../components/ui';
 import { useAuth } from '../../context/AuthContext';
-import { MessageSquare, Send, CheckCircle2, ChevronRight, Map as MapIcon, Users } from 'lucide-react';
+import { MessageSquare, Send, Map as MapIcon, Users } from 'lucide-react';
 
 export default function ResponderMission() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { socket, user } = useAuth();
+  const { socket, user, token } = useAuth();
   
+  const [incident, setIncident] = useState(null);
   const [messages, setMessages] = useState([]);
   const [chatInput, setChatInput] = useState('');
-  
-  // Timeline mock
-  const [timeline, setTimeline] = useState([
-    { status: 'detected', time: new Date(Date.now() - 300000).toLocaleTimeString(), active: false },
-    { status: 'confirmed', time: new Date(Date.now() - 200000).toLocaleTimeString(), active: false },
-    { status: 'dispatched', time: new Date(Date.now() - 100000).toLocaleTimeString(), active: false },
-    { status: 'en_route', time: null, active: true },
-    { status: 'on_scene', time: null, active: false },
-    { status: 'resolved', time: null, active: false },
-  ]);
+  const [timeline, setTimeline] = useState([]);
 
   const [eta, setEta] = useState(8); // minutes remaining
+
+  useEffect(() => {
+    const loadIncident = async () => {
+      const response = await fetch(`http://localhost:5000/api/incidents/${id}`, {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      const data = await response.json();
+      if (response.ok) {
+        setIncident(data.incident);
+        setTimeline((data.incident.timeline || []).map((item, index) => ({
+          status: item.event,
+          time: new Date(item.timestamp).toLocaleTimeString(),
+          active: index === (data.incident.timeline || []).length - 1
+        })));
+      }
+    };
+
+    if (id) loadIncident().catch(() => setIncident(null));
+  }, [id]);
 
   useEffect(() => {
     if (!socket) return;
@@ -68,10 +79,10 @@ export default function ResponderMission() {
          
          <div className="flex justify-between items-end mb-8">
             <div>
-              <h1 className="text-3xl font-black text-white tracking-tight">Mission #{id.substring(0, 6)}</h1>
+                <h1 className="text-3xl font-black text-white tracking-tight">Mission #{(incident?.incidentId || id || '').substring(0, 6)}</h1>
               <div className="flex items-center gap-4 mt-2">
-                 <Badge status="P1" />
-                 <span className="flex items-center gap-1 text-sm text-gray-400"><Users size={14}/> 2 Responders Assigned</span>
+                  <Badge status={incident?.severity || 'P2'} />
+                  <span className="flex items-center gap-1 text-sm text-gray-400"><Users size={14}/> {(incident?.responders || []).length} Responders Assigned</span>
               </div>
             </div>
             
@@ -85,7 +96,8 @@ export default function ResponderMission() {
          <Card className="p-6 mb-8 bg-[#0B0F1A] border-gray-800">
             <h3 className="text-lg font-bold text-white mb-6">Incident Timeline</h3>
             <div className="relative border-l border-gray-700 ml-4 space-y-6">
-               {timeline.map((item, idx) => (
+            {timeline.length === 0 && <p className="text-gray-500 text-sm">Timeline will appear once the incident is created.</p>}
+            {timeline.map((item, idx) => (
                  <div key={idx} className="relative pl-6">
                     <div className={`absolute -left-[5px] top-1 w-2.5 h-2.5 rounded-full ${item.time && !item.active ? 'bg-blue-500' : item.active ? 'bg-green-400 shadow-[0_0_10px_#4ade80] animate-pulse' : 'bg-gray-700'}`}></div>
                     <div className="flex justify-between items-center group cursor-pointer" onClick={() => advanceTimeline(idx)}>
@@ -106,7 +118,6 @@ export default function ResponderMission() {
          {/* Live Route Tracking simulation */}
          <Card className="p-4 bg-[#111827]">
            <div className="h-48 rounded-xl bg-[#0B0F1A] border border-gray-800 flex items-center justify-center mb-4 relative overflow-hidden">
-             {/* Note: Leaflet integration takes a lot of payload, simulating static route line for UI */}
              <div className="absolute inset-0 opacity-20" style={{ backgroundImage: 'radial-gradient(circle at 50% 50%, #3b82f6 2px, transparent 2px)', backgroundSize: '20px 20px'}}></div>
              <MapIcon className="w-12 h-12 text-gray-700" />
              <div className="absolute top-2 right-2 px-2 py-1 bg-blue-900/50 text-blue-400 text-[10px] rounded border border-blue-800">Route Calculated</div>

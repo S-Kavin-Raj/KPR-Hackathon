@@ -3,11 +3,27 @@ const cors = require('cors');
 const helmet = require('helmet');
 const http = require('http');
 const { Server } = require('socket.io');
+const path = require('path');
 const dotenv = require('dotenv');
 const rateLimit = require('express-rate-limit');
-const connectDB = require('./db');
+const axios = require('axios');
 
-dotenv.config();
+// Load .env from backend directory
+dotenv.config({ path: path.join(__dirname, '.env') });
+
+const requiredEnvVars = ['JWT_SECRET', 'REFRESH_TOKEN_SECRET'];
+for (const envVar of requiredEnvVars) {
+  if (!process.env[envVar]) {
+    console.error(`Missing required environment variable: ${envVar}`);
+    process.exit(1);
+  }
+}
+
+// In-memory storage (replacing MongoDB)
+const incidents = new Map();
+const responders = new Map();
+const users = new Map();
+let incidentCounter = 1000;
 
 const app = express();
 const server = http.createServer(app);
@@ -23,12 +39,15 @@ app.set('io', io);
 
 // Global state for live metrics
 global.activeSockets = new Set();
-global.activeResponders = new Set();
+global.incidents = incidents;
+global.responders = responders;
+global.users = users;
 
-connectDB();
-
+// Routes
 app.use('/api/auth', require('./routes/authRoute'));
 app.use('/api/incidents', require('./routes/incidentRoute'));
+app.use('/api/responders', require('./routes/responderRoute'));
+app.use('/api/hospital', require('./routes/hospitalRoute'));
 
 app.use((err, req, res, next) => {
   console.error(err.stack);
@@ -44,19 +63,19 @@ io.on('connection', (socket) => {
   });
 
   socket.on('send_message', (data) => {
-    // data = { incidentId, senderId, senderRole, text }
     const { incidentId, ...msg } = data;
     msg.timestamp = new Date();
-    
-    // Fallback handling in memory
-    if (global.mockDB) {
-      const inc = global.mockDB.incidents.find(i => i.id === incidentId);
-      if (inc) {
-        if (!inc.messages) inc.messages = [];
-        inc.messages.push(msg);
-        io.to(incidentId).emit('new_message', { incidentId, message: msg });
-      }
+
+    if (!incidents.has(incidentId)) {
+      socket.emit('error_message', { error: 'Incident not found' });
+      return;
     }
+
+    const incident = incidents.get(incidentId);
+    if (!incident.messages) incident.messages = [];
+    incident.messages.push(msg);
+
+    io.to(incidentId).emit('new_message', { incidentId, message: msg });
   });
 
   socket.on('disconnect', () => {
@@ -66,6 +85,18 @@ io.on('connection', (socket) => {
 });
 
 const PORT = process.env.PORT || 5000;
-server.listen(PORT, () => {
-  console.log(`Server running on port ${PORT}`);
-});
+
+const startServer = async () => {
+  try {
+    server.listen(PORT, () => {
+      console.log(`🚀 ResqAI Server running on port ${PORT}`);
+      console.log(`📡 ML Service: http://127.0.0.1:8000`);
+      console.log(`🎯 API: http://localhost:${PORT}/api`);
+    });
+  } catch (error) {
+    console.error('❌ Server startup error:', error.message);
+    process.exit(1);
+  }
+};
+
+startServer();

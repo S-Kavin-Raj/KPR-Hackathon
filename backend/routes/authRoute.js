@@ -1,82 +1,150 @@
 const express = require('express');
-const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
-const mongoose = require('mongoose');
-const User = require('../models/User');
 
 const router = express.Router();
 
-const JWT_SECRET = process.env.JWT_SECRET || 'supersecret123';
-const REFRESH_SECRET = process.env.REFRESH_TOKEN_SECRET || 'supersecretrefresh123';
+// Mock user data (in-memory)
+const userSessions = new Map();
 
-const generateTokens = (userPayload) => {
-  const accessToken = jwt.sign(userPayload, JWT_SECRET, { expiresIn: '15m' });
-  const refreshToken = jwt.sign(userPayload, REFRESH_SECRET, { expiresIn: '7d' });
-  return { accessToken, refreshToken };
-};
-
-router.post('/register', async (req, res) => {
+// Login endpoint
+router.post('/login', (req, res) => {
   try {
-    const { name, email, password, role, phone } = req.body;
-    
-    if (!process.env.MONGO_URI || mongoose.connection.readyState !== 1) {
-      if (global.mockDB.users.find(u => u.email === email)) {
-        return res.status(400).json({ error: 'User already exists' });
-      }
-      const hashedPassword = await bcrypt.hash(password, 10);
-      const newUser = { id: Date.now().toString(), name, email, password: hashedPassword, role: role || 'victim', phone };
-      global.mockDB.users.push(newUser);
-      return res.status(201).json({ message: 'User registered (Mock Mode)', userId: newUser.id });
+    const { email, password, role } = req.body;
+
+    if (!email || !password) {
+      return res.status(400).json({ error: 'Email and password required' });
     }
 
-    const existingUser = await User.findOne({ email });
-    if (existingUser) return res.status(400).json({ error: 'User already exists' });
+    // Mock user (in production, verify against database)
+    const user = {
+      id: `USER-${Date.now()}`,
+      email,
+      role: role || 'victim', // victim, responder, admin, hospital
+      created_at: new Date(),
+    };
 
-    const hashedPassword = await bcrypt.hash(password, 10);
-    const user = new User({ name, email, password: hashedPassword, role, phone });
-    await user.save();
-    
-    res.status(201).json({ message: 'User registered', userId: user._id });
+    // Generate tokens
+    const token = jwt.sign({id: user.id, email, role: user.role}, process.env.JWT_SECRET, {
+      expiresIn: '24h',
+    });
+
+    const refreshToken = jwt.sign({id: user.id}, process.env.REFRESH_TOKEN_SECRET, {
+      expiresIn: '7d',
+    });
+
+    userSessions.set(user.id, user);
+    global.users.set(user.id, user);
+
+    console.log(`👤 User Login: ${email} (${user.role})`);
+
+    res.json({
+      user,
+      token,
+      refreshToken,
+    });
   } catch (error) {
-    res.status(500).json({ error: 'Registration failed', details: error.message });
+    res.status(500).json({ error: error.message });
   }
 });
 
-router.post('/login', async (req, res) => {
+// Register endpoint
+router.post('/register', (req, res) => {
   try {
-    const { email, password } = req.body;
-    
-    let user;
-    if (!process.env.MONGO_URI || mongoose.connection.readyState !== 1) {
-      user = global.mockDB.users.find(u => u.email === email);
-    } else {
-      user = await User.findOne({ email });
+    const { email, password, name, phone, role } = req.body;
+
+    if (!email || !password || !name) {
+      return res.status(400).json({ error: 'Missing required fields' });
     }
 
-    if (!user) return res.status(400).json({ error: 'Invalid credentials' });
+    const user = {
+      id: `USER-${Date.now()}`,
+      email,
+      name,
+      phone,
+      role: role || 'victim',
+      created_at: new Date(),
+    };
 
-    const isMatch = await bcrypt.compare(password, user.password);
-    if (!isMatch) return res.status(400).json({ error: 'Invalid credentials' });
+    global.users.set(user.id, user);
+    userSessions.set(user.id, user);
 
-    const { accessToken, refreshToken } = generateTokens({ id: user.id || user._id, role: user.role });
+    const token = jwt.sign({id: user.id, email, role: user.role}, process.env.JWT_SECRET, {
+      expiresIn: '24h',
+    });
 
-    res.json({ token: accessToken, refreshToken, role: user.role, name: user.name });
+    const refreshToken = jwt.sign({id: user.id}, process.env.REFRESH_TOKEN_SECRET, {
+      expiresIn: '7d',
+    });
+
+    console.log(`✅ User Registered: ${email} (${user.role})`);
+
+    res.json({
+      user,
+      token,
+      refreshToken,
+    });
   } catch (error) {
-    res.status(500).json({ error: 'Login failed', details: error.message });
+    res.status(500).json({ error: error.message });
   }
 });
 
+// Verify token
+router.post('/verify', (req, res) => {
+  try {
+    const { token } = req.body;
+
+    if (!token) {
+      return res.status(400).json({ error: 'Token required' });
+    }
+
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    const user = global.users.get(decoded.id);
+
+    if (!user) {
+      return res.status(401).json({ error: 'User not found' });
+    }
+
+    res.json({ valid: true, user });
+  } catch (error) {
+    res.status(401).json({ valid: false, error: error.message });
+  }
+});
+
+// Refresh token
 router.post('/refresh', (req, res) => {
-  const { token } = req.body;
-  if (!token) return res.status(401).json({ error: 'Refresh token required' });
-
   try {
-    const decoded = jwt.verify(token, REFRESH_SECRET);
-    const newTokens = generateTokens({ id: decoded.id, role: decoded.role });
-    res.json({ token: newTokens.accessToken, refreshToken: newTokens.refreshToken });
-  } catch (err) {
-    res.status(403).json({ error: 'Invalid or expired refresh token' });
+    const { refreshToken } = req.body;
+
+    if (!refreshToken) {
+      return res.status(400).json({ error: 'Refresh token required' });
+    }
+
+    const decoded = jwt.verify(refreshToken, process.env.REFRESH_TOKEN_SECRET);
+    const user = global.users.get(decoded.id);
+
+    if (!user) {
+      return res.status(401).json({ error: 'User not found' });
+    }
+
+    const newToken = jwt.sign(
+      {id: user.id, email: user.email, role: user.role},
+      process.env.JWT_SECRET,
+      {expiresIn: '24h'}
+    );
+
+    res.json({ token: newToken });
+  } catch (error) {
+    res.status(401).json({ error: error.message });
   }
+});
+
+// Logout
+router.post('/logout', (req, res) => {
+  const { user_id } = req.body;
+  if (user_id) {
+    userSessions.delete(user_id);
+  }
+  res.json({ message: 'Logged out successfully' });
 });
 
 module.exports = router;

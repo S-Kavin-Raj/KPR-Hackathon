@@ -7,15 +7,16 @@ import { Wifi, WifiOff } from 'lucide-react';
 export default function MainLayout({ allowedRoles }) {
   const { user, isOnline } = useAuth();
   const location = useLocation();
+  const resolvedRole = user?.role || 'victim';
 
   if (!user) {
     return <Navigate to="/auth/login" state={{ from: location }} replace />;
   }
 
-  if (allowedRoles && !allowedRoles.includes(user.role)) {
+  if (allowedRoles && !allowedRoles.includes(resolvedRole)) {
     // Redirect to default dashboard based on role
-    if (user.role === 'admin') return <Navigate to="/admin/dashboard" replace />;
-    if (user.role === 'responder') return <Navigate to="/responder/alerts" replace />;
+    if (resolvedRole === 'admin') return <Navigate to="/admin/dashboard" replace />;
+    if (resolvedRole === 'responder') return <Navigate to="/responder/alerts" replace />;
     return <Navigate to="/victim/dashboard" replace />;
   }
 

@@ -1,90 +1,177 @@
 const express = require('express');
-const { authMiddleware, roleMiddleware } = require('../middleware/authMiddleware');
-const mongoose = require('mongoose');
-const Incident = require('../models/Incident');
+const { predictAccident } = require('../services/mlService');
 
 const router = express.Router();
 
-router.post('/report', authMiddleware, async (req, res) => {
+// Create incident from ML prediction
+router.post('/predict', async (req, res) => {
   try {
-    const { location, severity, fingerprint, reportedBy } = req.body;
-    const io = req.app.get('io');
-    const initialTimelineItem = { status: 'detected', timestamp: new Date() };
+    const sensorData = req.body;
 
-    if (!process.env.MONGO_URI || mongoose.connection.readyState !== 1) {
-      const newIncident = {
-        id: Date.now().toString(),
-        victimId: req.user.id,
-        location,
-        severity: severity || 'P2',
-        fingerprint,
-        reportedBy: reportedBy || 'auto',
-        status: 'active',
-        createdAt: new Date(),
-        timeline: [initialTimelineItem],
+    // Validate input
+    if (sensorData.speed_before === undefined || sensorData.impact === undefined) {
+      return res.status(400).json({ error: 'Missing required sensor data' });
+    }
+
+    // Get ML prediction
+    const prediction = await predictAccident(sensorData);
+
+    // If accident detected, create incident
+    let incident = null;
+    if (prediction.accident) {
+      const incidentId = `INC-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+
+      incident = {
+        id: incidentId,
+        created_at: new Date(),
+        status: 'detected',
+        severity: prediction.severity,
+        location: sensorData.location || { lat: 0, lng: 0 },
+        sensor_data: sensorData,
+        ml_confidence: prediction.probability,
         messages: [],
-        responders: []
+        responder_assigned: null,
+        hospital_assigned: null,
+        sla_timer: 300, // 5 minutes SLA
+        user_confirmed: false,
+        user_confirmed_safe: false,
+        auto_alert_triggered: false,
+        auto_alert_time: null,
       };
-      global.mockDB.incidents.push(newIncident);
-      io.emit('new_incident', newIncident);
-      return res.status(201).json({ message: 'Incident reported', incident: newIncident });
+
+      global.incidents.set(incidentId, incident);
+
+      // Broadcast to all connected clients
+      const io = req.app.get('io');
+      io.emit('incident_detected', incident);
+      io.emit('command_dashboard_update', {
+        incident_id: incidentId,
+        status: 'Detected',
+        severity: prediction.severity,
+        timestamp: new Date(),
+      });
+
+      console.log(`🚨 ACCIDENT DETECTED - ID: ${incidentId} | Severity: ${prediction.severity}`);
     }
 
-    const incident = new Incident({
-      victimId: req.user.id,
-      location,
-      severity: severity || 'P2',
-      fingerprint,
-      reportedBy: reportedBy || 'auto',
-      timeline: [initialTimelineItem],
-      messages: [],
-      responders: []
+    res.json({
+      ...prediction,
+      incident_id: incident?.id || null,
+      incident: incident || null,
     });
-    
-    await incident.save();
-    io.emit('new_incident', incident);
-    res.status(201).json({ message: 'Incident reported', incident });
   } catch (error) {
-    res.status(500).json({ error: 'Reporting failed', details: error.message });
+    res.status(500).json({ error: error.message });
   }
 });
 
-router.put('/:id/status', authMiddleware, roleMiddleware(['responder', 'admin']), async (req, res) => {
-  try {
-    const { status, timelineStatus, responderId } = req.body;
-    const io = req.app.get('io');
+// Get incident details
+router.get('/:id', (req, res) => {
+  const incident = global.incidents.get(req.params.id);
 
-    if (!process.env.MONGO_URI || mongoose.connection.readyState !== 1) {
-      const idx = global.mockDB.incidents.findIndex(i => i.id === req.params.id);
-      if (idx !== -1) {
-        if (status) global.mockDB.incidents[idx].status = status;
-        if (timelineStatus) global.mockDB.incidents[idx].timeline.push({ status: timelineStatus, timestamp: new Date() });
-        if (responderId && !global.mockDB.incidents[idx].responders.includes(responderId)) {
-           global.mockDB.incidents[idx].responders.push(responderId);
-        }
-        io.to(req.params.id).emit('incident_updated', global.mockDB.incidents[idx]);
-        io.emit('incident_updated_global', global.mockDB.incidents[idx]);
-        return res.json({ message: 'Status updated', incident: global.mockDB.incidents[idx] });
-      }
-      return res.status(404).json({ error: 'Not found' });
-    }
-
-    // Mongoose update omitted for brevity, focusing on mockDB for prototype speed 
-    // since Mongoose logic matches mockDB above.
-    res.json({ message: 'Success in memory mode' });
-  } catch (error) {
-    res.status(500).json({ error: 'Update failed', details: error.message });
+  if (!incident) {
+    return res.status(404).json({ error: 'Incident not found' });
   }
+
+  res.json(incident);
 });
 
-router.get('/', authMiddleware, async (req, res) => {
-  try {
-    if (!process.env.MONGO_URI || mongoose.connection.readyState !== 1) {
-      return res.json({ incidents: global.mockDB.incidents });
-    }
-  } catch (error) {
-    res.status(500).json({ error: 'Fetch failed', details: error.message });
+// Update incident status
+router.patch('/:id/status', (req, res) => {
+  const incident = global.incidents.get(req.params.id);
+
+  if (!incident) {
+    return res.status(404).json({ error: 'Incident not found' });
   }
+
+  const { status, user_confirmed_safe, auto_alert_triggered } = req.body;
+
+  if (status) incident.status = status;
+  if (user_confirmed_safe !== undefined) {
+    incident.user_confirmed_safe = user_confirmed_safe;
+    incident.user_confirmed = true;
+  }
+  if (auto_alert_triggered !== undefined) {
+    incident.auto_alert_triggered = auto_alert_triggered;
+    incident.auto_alert_time = new Date();
+    incident.status = 'alert_sent';
+  }
+
+  global.incidents.set(req.params.id, incident);
+
+  // Broadcast update
+  const io = req.app.get('io');
+  io.emit('incident_updated', incident);
+  io.emit('command_dashboard_update', {
+    incident_id: req.params.id,
+    status: incident.status,
+    severity: incident.severity,
+    auto_alert_triggered: incident.auto_alert_triggered,
+    timestamp: new Date(),
+  });
+
+  res.json(incident);
+});
+
+// Assign responder to incident
+router.post('/:id/assign-responder', (req, res) => {
+  const incident = global.incidents.get(req.params.id);
+
+  if (!incident) {
+    return res.status(404).json({ error: 'Incident not found' });
+  }
+
+  const { responder_id } = req.body;
+  incident.responder_assigned = responder_id;
+  incident.status = 'responder_assigned';
+
+  global.incidents.set(req.params.id, incident);
+
+  const io = req.app.get('io');
+  io.emit('incident_updated', incident);
+  io.emit('command_dashboard_update', {
+    incident_id: req.params.id,
+    status: 'Responder Assigned',
+    responder_id,
+    timestamp: new Date(),
+  });
+
+  res.json(incident);
+});
+
+// Get all incidents
+router.get('/', (req, res) => {
+  const incidentList = Array.from(global.incidents.values()).sort(
+    (a, b) => new Date(b.created_at) - new Date(a.created_at)
+  );
+
+  res.json(incidentList);
+});
+
+// Send message to incident (real-time chat)
+router.post('/:id/messages', (req, res) => {
+  const incident = global.incidents.get(req.params.id);
+
+  if (!incident) {
+    return res.status(404).json({ error: 'Incident not found' });
+  }
+
+  const { sender_id, sender_role, text } = req.body;
+
+  const message = {
+    id: `MSG-${Date.now()}`,
+    sender_id,
+    sender_role,
+    text,
+    timestamp: new Date(),
+  };
+
+  incident.messages.push(message);
+  global.incidents.set(req.params.id, incident);
+
+  const io = req.app.get('io');
+  io.to(req.params.id).emit('new_message', { incident_id: req.params.id, message });
+
+  res.json(message);
 });
 
 module.exports = router;

@@ -6,27 +6,53 @@ import { ShieldAlert, LogIn } from 'lucide-react';
 export default function Login() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [error, setError] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
   const { login } = useAuth();
 
   const handleAuth = async (e) => {
     e.preventDefault();
-    
-    // Auto role assignment based on hints in email for prototyping
-    let role = 'victim';
-    if (email.includes('responder')) role = 'responder';
-    else if (email.includes('admin')) role = 'admin';
+    setError('');
+    setIsLoading(true);
 
-    login(role, email);
-    
-    const from = location.state?.from?.pathname || `/${role}/dashboard`;
-    
-    // specific redirects if default fallback doesn't match router paths perfectly
-    if (role === 'responder' && from.includes('dashboard')) {
-       navigate('/responder/alerts', { replace: true });
-    } else {
-       navigate(from, { replace: true });
+    try {
+      const response = await fetch('http://localhost:5000/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password })
+      });
+
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data.error || 'Login failed');
+      }
+
+      const userPayload = data?.user || {};
+      const resolvedRole = userPayload.role || 'victim';
+      const resolvedName = userPayload.name || userPayload.email || email || 'User';
+
+      login(
+        {
+          id: userPayload.id,
+          role: resolvedRole,
+          email: userPayload.email || email,
+          name: resolvedName,
+        },
+        data.token
+      );
+
+      const from = location.state?.from?.pathname || `/${resolvedRole}/dashboard`;
+      if (resolvedRole === 'responder' && from.includes('dashboard')) {
+        navigate('/responder/alerts', { replace: true });
+      } else {
+        navigate(from, { replace: true });
+      }
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -46,6 +72,11 @@ export default function Login() {
         </div>
         
         <form onSubmit={handleAuth} className="space-y-6 relative z-10">
+          {error && (
+            <div className="bg-red-500/10 border border-red-500/20 text-red-300 px-4 py-3 rounded-xl text-sm">
+              {error}
+            </div>
+          )}
           <div>
             <label className="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-2">Email Address</label>
             <input 
@@ -70,17 +101,12 @@ export default function Login() {
           </div>
           
           <button type="submit" className="w-full flex justify-center items-center gap-2 bg-blue-600 hover:bg-blue-500 text-white font-bold py-4 rounded-xl shadow-[0_0_20px_rgba(37,99,235,0.4)] transition transform active:scale-[0.98]">
-            <LogIn size={20} /> Secure Login
+            <LogIn size={20} /> {isLoading ? 'Signing In...' : 'Secure Login'}
           </button>
         </form>
 
         <div className="mt-8 pt-6 border-t border-gray-800 text-center relative z-10">
-          <p className="text-xs text-gray-500 mb-2">Role Detection via Email Text:</p>
-          <div className="flex justify-center gap-2 text-[10px] font-mono text-gray-400">
-             <span className="bg-gray-800 px-2 py-1 rounded">"admin@"</span>
-             <span className="bg-gray-800 px-2 py-1 rounded">"responder@"</span>
-             <span className="bg-gray-800 px-2 py-1 rounded">any (victim)</span>
-          </div>
+          <p className="text-xs text-gray-500">Use your registered email and password to sign in.</p>
         </div>
       </div>
     </div>

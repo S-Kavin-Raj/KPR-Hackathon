@@ -1,15 +1,40 @@
 import { createContext, useContext, useState, useEffect } from 'react';
 import { io } from 'socket.io-client';
 
-const AuthContext = createContext();
+const defaultAuthContext = {
+  user: null,
+  token: '',
+  login: () => {},
+  logout: () => {},
+  isOnline: typeof navigator !== 'undefined' ? navigator.onLine : true,
+  isSocketConnected: false,
+  socket: null,
+  theme: 'dark',
+  toggleTheme: () => {},
+};
 
-export const useAuth = () => useContext(AuthContext);
+const AuthContext = createContext(defaultAuthContext);
+
+export const useAuth = () => useContext(AuthContext) || defaultAuthContext;
 
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(() => {
-    const saved = localStorage.getItem('resqai_user');
-    return saved ? JSON.parse(saved) : null;
+    try {
+      const saved = localStorage.getItem('resqai_user');
+      if (!saved) return null;
+      const parsed = JSON.parse(saved);
+      if (!parsed || typeof parsed !== 'object') return null;
+      return {
+        ...parsed,
+        role: parsed.role || 'victim',
+        name: parsed.name || parsed.email || 'User',
+      };
+    } catch {
+      localStorage.removeItem('resqai_user');
+      return null;
+    }
   });
+  const [token, setToken] = useState(() => localStorage.getItem('resqai_token') || '');
   
   const [theme, setTheme] = useState(() => localStorage.getItem('resqai_theme') || 'dark');
   const [isOnline, setIsOnline] = useState(navigator.onLine);
@@ -41,19 +66,24 @@ export const AuthProvider = ({ children }) => {
 
   const toggleTheme = () => setTheme(prev => prev === 'dark' ? 'light' : 'dark');
 
-  const login = (role, email) => {
-    const userData = { id: Date.now().toString(), role, email, name: email.split('@')[0] || 'User' };
+  const login = (userData, authToken) => {
     setUser(userData);
+    setToken(authToken || '');
     localStorage.setItem('resqai_user', JSON.stringify(userData));
+    if (authToken) {
+      localStorage.setItem('resqai_token', authToken);
+    }
   };
 
   const logout = () => {
     setUser(null);
+    setToken('');
     localStorage.removeItem('resqai_user');
+    localStorage.removeItem('resqai_token');
   };
 
   return (
-    <AuthContext.Provider value={{ user, login, logout, isOnline, isSocketConnected, socket, theme, toggleTheme }}>
+    <AuthContext.Provider value={{ user, token, login, logout, isOnline, isSocketConnected, socket, theme, toggleTheme }}>
       {children}
     </AuthContext.Provider>
   );

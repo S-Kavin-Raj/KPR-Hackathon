@@ -9,7 +9,6 @@ export default function WatchDashboard() {
 
   useEffect(() => {
     const int = setInterval(() => {
-      // Simulate HR slight variations
       if (status === 'Monitoring') {
         setHr(prev => prev + Math.floor(Math.random() * 5) - 2);
       }
@@ -76,9 +75,9 @@ export default function WatchDashboard() {
       </div>
 
       <div className="ml-8 text-slate-500 max-w-[200px]">
-        <h3 className="font-bold mb-2">Simulate Watch Data:</h3>
+        <h3 className="font-bold mb-2">Watch Data Controls:</h3>
         <button onClick={triggerFall} className="bg-orange-900/50 hover:bg-orange-800/50 border border-orange-700 text-orange-200 text-sm px-4 py-2 rounded-lg w-full">
-          Trigger Hard Fall + HR Spike
+          Trigger Fall + HR Spike
         </button>
       </div>
     </div>

@@ -1,21 +1,61 @@
 import { useState, useEffect } from 'react';
 import { Card, Badge } from '../../components/ui';
 import { useAuth } from '../../context/AuthContext';
-import { Activity, Clock, ShieldAlert, Download } from 'lucide-react';
-import { Filter } from 'lucide-react'; // Placeholder usage
+import { Clock, Download, Filter } from 'lucide-react';
 
 export default function AdminIncidents() {
-  const [incidents, setIncidents] = useState([
-     { id: '1a2b3c', date: new Date().toLocaleDateString(), severity: 'P1', location: 'Downtown', timeToDispatch: '1m 12s', status: 'resolved' },
-     { id: '4d5e6f', date: new Date(Date.now() - 86400000).toLocaleDateString(), severity: 'P2', location: 'North Wing', timeToDispatch: '4m 05s', status: 'resolved' },
-     { id: '7g8h9i', date: new Date(Date.now() - 172800000).toLocaleDateString(), severity: 'P3', location: 'Campus A', timeToDispatch: '12m 40s', status: 'closed' },
-  ]);
+  const { token } = useAuth();
+  const [incidents, setIncidents] = useState([]);
 
   const [isExporting, setIsExporting] = useState(false);
 
+  useEffect(() => {
+    const loadIncidents = async () => {
+      try {
+        const response = await fetch('http://localhost:5000/api/incidents', {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        const data = await response.json();
+        if (response.ok) {
+          setIncidents(data.incidents || []);
+        }
+      } catch {
+        setIncidents([]);
+      }
+    };
+
+    if (token) {
+      loadIncidents();
+    }
+  }, [token]);
+
   const exportReport = () => {
-     setIsExporting(true);
-     setTimeout(() => setIsExporting(false), 2000); // Simulate export
+    setIsExporting(true);
+    const rows = [
+      ['Date', 'Tracking Code', 'Severity', 'Location', 'Status'],
+      ...incidents.map((incident) => [
+        incident.createdAt ? new Date(incident.createdAt).toLocaleString() : '',
+        incident.incidentId || incident.id || '',
+        incident.severity || '',
+        Array.isArray(incident.location?.coordinates)
+          ? `${incident.location.coordinates[1]}, ${incident.location.coordinates[0]}`
+          : '',
+        incident.status || ''
+      ])
+    ];
+
+    const csv = rows
+      .map((row) => row.map((value) => `"${String(value).replaceAll('"', '""')}"`).join(','))
+      .join('\n');
+
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'resqai-incidents.csv';
+    link.click();
+    URL.revokeObjectURL(url);
+    setTimeout(() => setIsExporting(false), 400);
   };
 
   return (
@@ -55,12 +95,16 @@ export default function AdminIncidents() {
             </thead>
             <tbody className="divide-y divide-gray-800">
               {incidents.map(inc => (
-                <tr key={inc.id} className="hover:bg-gray-800/20 transition cursor-pointer">
-                  <td className="p-5 text-sm text-white font-medium">{inc.date}</td>
-                  <td className="p-5 font-mono text-xs text-gray-400">#{inc.id}</td>
-                  <td className="p-5"><Badge status={inc.severity} /></td>
-                  <td className="p-5 text-sm text-gray-300">{inc.location}</td>
-                  <td className="p-5 text-sm font-mono text-gray-400">{inc.timeToDispatch}</td>
+                <tr key={inc.id || inc._id} className="hover:bg-gray-800/20 transition cursor-pointer">
+                  <td className="p-5 text-sm text-white font-medium">{inc.createdAt ? new Date(inc.createdAt).toLocaleDateString() : '--'}</td>
+                  <td className="p-5 font-mono text-xs text-gray-400">#{inc.incidentId || inc.id}</td>
+                  <td className="p-5"><Badge status={inc.severity || 'P2'} /></td>
+                  <td className="p-5 text-sm text-gray-300">
+                    {Array.isArray(inc.location?.coordinates)
+                      ? `${inc.location.coordinates[1].toFixed(4)}, ${inc.location.coordinates[0].toFixed(4)}`
+                      : 'N/A'}
+                  </td>
+                  <td className="p-5 text-sm font-mono text-gray-400">{inc.createdAt ? new Date(inc.createdAt).toLocaleTimeString() : '--'}</td>
                   <td className="p-5"><span className="text-xs font-bold text-gray-400 uppercase">{inc.status}</span></td>
                 </tr>
               ))}

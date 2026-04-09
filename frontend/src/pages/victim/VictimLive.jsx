@@ -4,21 +4,41 @@ import { useAuth } from '../../context/AuthContext';
 import { MessageSquare, Send, Activity, Navigation } from 'lucide-react';
 
 export default function VictimLive() {
-  const { socket, user } = useAuth();
+  const auth = useAuth() || {};
+  const socket = auth.socket || null;
+  const user = auth.user || { id: 'guest', role: 'victim' };
+  const token = auth.token || '';
   const [messages, setMessages] = useState([]);
   const [chatInput, setChatInput] = useState('');
   const [eta, setEta] = useState(8);
-
-  const mockActiveIncidentId = 'demo-incident'; // In real app, this is fetched from backend state
+  const [incidentId, setIncidentId] = useState('');
 
   useEffect(() => {
-    if (!socket) return;
+    const loadActiveIncident = async () => {
+      const response = await fetch('http://localhost:5000/api/incidents', {
+        headers: { Authorization: `Bearer ${token}` }
+      });
+      const data = await response.json();
+      if (response.ok) {
+        const incidentList = Array.isArray(data) ? data : (data.incidents || []);
+        const latest = incidentList[0];
+        if (latest) {
+          setIncidentId(latest.id || latest._id);
+        }
+      }
+    };
+
+    loadActiveIncident().catch(() => setIncidentId(''));
+  }, []);
+
+  useEffect(() => {
+    if (!socket || !incidentId) return;
     
     const etaInt = setInterval(() => setEta(e => e > 1 ? e - 1 : 1), 60000);
     
-    socket.emit('join_incident', mockActiveIncidentId);
+    socket.emit('join_incident', incidentId);
     socket.on('new_message', (data) => {
-      if (data.incidentId === mockActiveIncidentId) {
+      if (data.incidentId === incidentId) {
         setMessages(p => [...p, data.message]);
       }
     });
@@ -27,17 +47,18 @@ export default function VictimLive() {
       clearInterval(etaInt);
       socket.off('new_message');
     };
-  }, [socket]);
+  }, [socket, incidentId]);
 
   const sendMessage = () => {
     if (!chatInput.trim() || !socket) return;
-    socket.emit('send_message', { incidentId: mockActiveIncidentId, senderId: user.id, senderRole: user.role, text: chatInput });
+    socket.emit('send_message', { incidentId, senderId: user.id, senderRole: user.role, text: chatInput });
     setChatInput('');
   };
 
   return (
     <div className="max-w-6xl mx-auto py-8">
       <h1 className="text-3xl font-black text-white tracking-tight mb-8">Live Rescue Operations</h1>
+      {!incidentId && <p className="text-gray-500 mb-6">No active incident found yet. Once one is reported, the live view will attach automatically.</p>}
       
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
          <div className="lg:col-span-2 space-y-6">
@@ -93,9 +114,9 @@ export default function VictimLive() {
            <div className="flex-1 p-4 overflow-y-auto space-y-4">
              {messages.length === 0 && <p className="text-gray-600 text-xs text-center mt-10">Waiting for responder communications...</p>}
              {messages.map((m, i) => (
-               <div key={i} className={`flex flex-col ${m.senderId === user.id ? 'items-end' : 'items-start'}`}>
+               <div key={i} className={`flex flex-col ${m.senderId === user?.id ? 'items-end' : 'items-start'}`}>
                   <span className="text-[10px] text-gray-500 uppercase tracking-widest mb-1">{m.senderRole}</span>
-                  <div className={`px-4 py-2 rounded-2xl max-w-[85%] text-sm shadow-md ${m.senderId === user.id ? 'bg-gray-700 text-white rounded-tr-none' : 'bg-blue-600 text-white rounded-tl-none font-medium'}`}>
+                  <div className={`px-4 py-2 rounded-2xl max-w-[85%] text-sm shadow-md ${m.senderId === user?.id ? 'bg-gray-700 text-white rounded-tr-none' : 'bg-blue-600 text-white rounded-tl-none font-medium'}`}>
                     {m.text}
                   </div>
                </div>
