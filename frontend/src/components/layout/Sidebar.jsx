@@ -1,5 +1,5 @@
 import { NavLink, useNavigate } from 'react-router-dom';
-import { useAuth } from '../../context/AuthContext';
+import { useAuth } from '@/context/AuthContext';
 import { 
   LayoutDashboard, Activity, AlertTriangle, Clock, User as UserIcon, 
   Map as MapIcon, ShieldAlert, LogOut, Radio, Car, Watch, CheckCircle2, TrendingUp

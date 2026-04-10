@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Card } from '../../components/ui';
-import { useAuth } from '../../context/AuthContext';
+import { useAuth } from '@/context/AuthContext';
 import { MessageSquare, Send, Activity, Navigation } from 'lucide-react';
 
 export default function VictimLive() {

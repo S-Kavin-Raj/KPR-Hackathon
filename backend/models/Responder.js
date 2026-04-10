@@ -2,16 +2,20 @@ const mongoose = require('mongoose');
 
 const responderSchema = new mongoose.Schema({
   userId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
-  currentStatus: { 
+  name: { type: String, required: true },
+  status: { 
     type: String, 
     enum: ['available', 'dispatched', 'on-scene', 'returning', 'offline'], 
     default: 'offline' 
   },
-  currentLocation: {
-    lat: { type: Number },
-    lng: { type: Number }
+  location: {
+    type: { type: String, enum: ['Point'], default: 'Point' },
+    coordinates: { type: [Number], required: true } // [longitude, latitude]
   },
-  activeIncidentId: { type: mongoose.Schema.Types.ObjectId, ref: 'Incident', default: null },
+  vehicleType: { type: String, default: 'Ambulance' },
+  activeIncidentId: { type: mongoose.Schema.Types.ObjectId, ref: 'Incident', default: null }
 }, { timestamps: true });
+
+responderSchema.index({ location: '2dsphere' });
 
 module.exports = mongoose.model('Responder', responderSchema);

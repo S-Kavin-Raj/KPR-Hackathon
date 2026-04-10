@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Card } from '../../components/ui';
-import { useAuth } from '../../context/AuthContext';
+import { useAuth } from '@/context/AuthContext';
 import { Droplet, AlertCircle, Save } from 'lucide-react';
 
 export default function VictimProfile() {

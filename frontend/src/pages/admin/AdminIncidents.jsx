@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Card, Badge } from '../../components/ui';
-import { useAuth } from '../../context/AuthContext';
+import { useAuth } from '@/context/AuthContext';
 import { Activity, Clock, ShieldAlert, Download } from 'lucide-react';
 import { Filter } from 'lucide-react'; // Placeholder usage
 

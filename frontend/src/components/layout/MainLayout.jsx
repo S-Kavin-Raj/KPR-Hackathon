@@ -1,23 +1,11 @@
-import { Outlet, Navigate, useLocation } from 'react-router-dom';
+import { Outlet } from 'react-router-dom';
 import Sidebar from './Sidebar';
 import Navbar from './Navbar';
-import { useAuth } from '../../context/AuthContext';
-import { Wifi, WifiOff } from 'lucide-react';
+import { useAuth } from '@/context/AuthContext';
+import { WifiOff } from 'lucide-react';
 
-export default function MainLayout({ allowedRoles }) {
-  const { user, isOnline } = useAuth();
-  const location = useLocation();
-
-  if (!user) {
-    return <Navigate to="/auth/login" state={{ from: location }} replace />;
-  }
-
-  if (allowedRoles && !allowedRoles.includes(user.role)) {
-    // Redirect to default dashboard based on role
-    if (user.role === 'admin') return <Navigate to="/admin/dashboard" replace />;
-    if (user.role === 'responder') return <Navigate to="/responder/alerts" replace />;
-    return <Navigate to="/victim/dashboard" replace />;
-  }
+export default function MainLayout() {
+  const { isOnline } = useAuth();
 
   return (
     <div className="flex min-h-screen bg-[#0B0F1A] text-white overflow-hidden">
@@ -29,7 +17,7 @@ export default function MainLayout({ allowedRoles }) {
         {!isOnline && (
           <div className="hidden lg:flex bg-red-950/80 border-b border-red-900 px-6 py-2 items-center justify-center gap-2 text-red-400 text-sm font-medium backdrop-blur-sm z-50">
             <WifiOff size={16} className="animate-pulse" /> 
-            You are currently offline. Incidents will be saved locally and synced when connected.
+            Offline mode active
           </div>
         )}
 

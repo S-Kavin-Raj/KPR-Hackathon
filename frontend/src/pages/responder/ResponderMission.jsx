@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { Card, EmergencyButton, Badge } from '../../components/ui';
-import { useAuth } from '../../context/AuthContext';
+import { useAuth } from '@/context/AuthContext';
 import { MessageSquare, Send, CheckCircle2, ChevronRight, Map as MapIcon, Users } from 'lucide-react';
 
 export default function ResponderMission() {

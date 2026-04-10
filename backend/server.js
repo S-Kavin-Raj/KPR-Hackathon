@@ -6,6 +6,7 @@ const { Server } = require('socket.io');
 const dotenv = require('dotenv');
 const rateLimit = require('express-rate-limit');
 const connectDB = require('./db');
+const Incident = require('./models/Incident');
 
 dotenv.config();
 
@@ -21,14 +22,28 @@ const limiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 200 });
 app.use('/api', limiter);
 app.set('io', io);
 
-// Global state for live metrics
 global.activeSockets = new Set();
-global.activeResponders = new Set();
 
-connectDB();
+const mongoose = require('mongoose');
 
-app.use('/api/auth', require('./routes/authRoute'));
-app.use('/api/incidents', require('./routes/incidentRoute'));
+app.use('/api', (req, res, next) => {
+  if (mongoose.connection.readyState !== 1) {
+    return res.status(503).json({ error: 'Database connection lost. Service unavailable.' });
+  }
+  next();
+});
+
+const authRoute = require('./routes/authRoute');
+const incidentRoute = require('./routes/incidentRoute');
+const responderRoute = require('./routes/responderRoute');
+
+console.log("authRoute:", authRoute);
+console.log("incidentRoute:", incidentRoute);
+console.log("responderRoute:", responderRoute);
+
+app.use('/api/auth', authRoute);
+app.use('/api/incidents', incidentRoute);
+app.use('/api/responders', responderRoute);
 
 app.use((err, req, res, next) => {
   console.error(err.stack);
@@ -43,19 +58,22 @@ io.on('connection', (socket) => {
     socket.join(incidentId);
   });
 
-  socket.on('send_message', (data) => {
-    // data = { incidentId, senderId, senderRole, text }
-    const { incidentId, ...msg } = data;
-    msg.timestamp = new Date();
-    
-    // Fallback handling in memory
-    if (global.mockDB) {
-      const inc = global.mockDB.incidents.find(i => i.id === incidentId);
-      if (inc) {
-        if (!inc.messages) inc.messages = [];
-        inc.messages.push(msg);
+  socket.on('send_message', async (data) => {
+    try {
+      const { incidentId, ...msg } = data;
+      msg.timestamp = new Date();
+      
+      const incident = await Incident.findOneAndUpdate(
+        { incidentId: incidentId },
+        { $push: { messages: msg } },
+        { new: true }
+      );
+      
+      if (incident) {
         io.to(incidentId).emit('new_message', { incidentId, message: msg });
       }
+    } catch (err) {
+      console.error('Chat error:', err);
     }
   });
 
@@ -66,6 +84,10 @@ io.on('connection', (socket) => {
 });
 
 const PORT = process.env.PORT || 5000;
-server.listen(PORT, () => {
-  console.log(`Server running on port ${PORT}`);
+
+// Start Server ONLY after DB connects successfully
+connectDB().then(() => {
+  server.listen(PORT, () => {
+    console.log(`Server running on port ${PORT}`);
+  });
 });

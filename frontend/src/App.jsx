@@ -1,6 +1,8 @@
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
-import { AuthProvider } from './context/AuthContext';
+import { AuthProvider } from '@/context/AuthContext';
 import MainLayout from './components/layout/MainLayout';
+import ProtectedRoute from './components/layout/ProtectedRoute';
+import { ErrorBoundary } from './components/ErrorBoundary';
 
 import Home from './pages/Home';
 import Login from './pages/Login';
@@ -30,52 +32,57 @@ import CarDashboard from './pages/car/CarDashboard';
 
 function App() {
   return (
-    <AuthProvider>
+    <ErrorBoundary>
       <Router>
-        <div className="min-h-screen bg-[#0B0F1A] text-white font-sans selection:bg-blue-500/30 selection:text-blue-200">
-          <Routes>
-            <Route path="/" element={<Home />} />
-            <Route path="/auth/login" element={<Login />} />
-            <Route path="/auth/register" element={<Register />} />
-            
-            {/* Victim Routes */}
-            <Route element={<MainLayout allowedRoles={['victim', 'admin']} />}>
-              <Route path="/victim/dashboard" element={<VictimDashboard />} />
-              <Route path="/victim/live" element={<VictimLive />} />
-              <Route path="/victim/report" element={<VictimReport />} />
-              <Route path="/victim/history" element={<VictimHistory />} />
-              <Route path="/victim/profile" element={<VictimProfile />} />
-              <Route path="/victim" element={<Navigate to="/victim/dashboard" replace />} />
-            </Route>
-            
-            {/* Responder Routes */}
-            <Route element={<MainLayout allowedRoles={['responder', 'admin']} />}>
-              <Route path="/responder/alerts" element={<ResponderDashboard />} />
-              <Route path="/responder/map" element={<ResponderMap />} />
-              <Route path="/responder/mission/:id" element={<ResponderMission />} />
-              <Route path="/responder/history" element={<Navigate to="/responder/alerts" replace />} />
-              <Route path="/responder" element={<Navigate to="/responder/alerts" replace />} />
-            </Route>
-            
-            {/* Admin Routes */}
-            <Route element={<MainLayout allowedRoles={['admin']} />}>
-              <Route path="/admin/dashboard" element={<AdminDashboard />} />
-              <Route path="/admin/incidents" element={<AdminIncidents />} />
-              <Route path="/admin/map" element={<AdminMap />} />
-              <Route path="/admin/responders" element={<AdminResponders />} />
-              <Route path="/admin" element={<Navigate to="/admin/dashboard" replace />} />
-            </Route>
+        <AuthProvider>
+          <div className="min-h-screen bg-[#0B0F1A] text-white font-sans selection:bg-blue-500/30 selection:text-blue-200">
+            <Routes>
+              {/* Redirect root to login explicitly as requested */}
+              <Route path="/" element={<Navigate to="/auth/login" replace />} />
+              
+              <Route path="/home" element={<Home />} />
+              <Route path="/auth/login" element={<Login />} />
+              <Route path="/auth/register" element={<Register />} />
+              
+              {/* Victim Routes */}
+              <Route element={<ProtectedRoute allowedRoles={['victim', 'admin']}><MainLayout /></ProtectedRoute>}>
+                <Route path="/victim/dashboard" element={<VictimDashboard />} />
+                <Route path="/victim/live" element={<VictimLive />} />
+                <Route path="/victim/report" element={<VictimReport />} />
+                <Route path="/victim/history" element={<VictimHistory />} />
+                <Route path="/victim/profile" element={<VictimProfile />} />
+                <Route path="/victim" element={<Navigate to="/victim/dashboard" replace />} />
+              </Route>
+              
+              {/* Responder Routes */}
+              <Route element={<ProtectedRoute allowedRoles={['responder', 'admin']}><MainLayout /></ProtectedRoute>}>
+                <Route path="/responder/alerts" element={<ResponderDashboard />} />
+                <Route path="/responder/map" element={<ResponderMap />} />
+                <Route path="/responder/mission/:id" element={<ResponderMission />} />
+                <Route path="/responder/history" element={<Navigate to="/responder/alerts" replace />} />
+                <Route path="/responder" element={<Navigate to="/responder/alerts" replace />} />
+              </Route>
+              
+              {/* Admin Routes */}
+              <Route element={<ProtectedRoute allowedRoles={['admin']}><MainLayout /></ProtectedRoute>}>
+                <Route path="/admin/dashboard" element={<AdminDashboard />} />
+                <Route path="/admin/incidents" element={<AdminIncidents />} />
+                <Route path="/admin/map" element={<AdminMap />} />
+                <Route path="/admin/responders" element={<AdminResponders />} />
+                <Route path="/admin" element={<Navigate to="/admin/dashboard" replace />} />
+              </Route>
 
-            {/* Simulators */}
-            <Route path="/watch/vitals" element={<WatchDashboard />} />
-            <Route path="/watch" element={<Navigate to="/watch/vitals" replace />} />
+              {/* Simulators */}
+              <Route path="/watch/vitals" element={<ProtectedRoute allowedRoles={['victim', 'admin']}><WatchDashboard /></ProtectedRoute>} />
+              <Route path="/watch" element={<Navigate to="/watch/vitals" replace />} />
 
-            <Route path="/car/live/:incidentId" element={<CarDashboard />} />
-            <Route path="/car" element={<Navigate to="/car/live/sim123" replace />} />
-          </Routes>
-        </div>
+              <Route path="/car/live/:incidentId" element={<ProtectedRoute allowedRoles={['victim', 'admin']}><CarDashboard /></ProtectedRoute>} />
+              <Route path="/car" element={<Navigate to="/car/live/sim123" replace />} />
+            </Routes>
+          </div>
+        </AuthProvider>
       </Router>
-    </AuthProvider>
+    </ErrorBoundary>
   );
 }
 

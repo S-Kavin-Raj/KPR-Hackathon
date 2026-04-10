@@ -1,26 +1,17 @@
 const mongoose = require('mongoose');
 
-const mockDB = {
-  users: [],
-  incidents: [],
-  responders: []
-};
-global.mockDB = mockDB;
-
 const connectDB = async () => {
   if (!process.env.MONGO_URI) {
-    console.log('No MONGO_URI provided. Running with In-Memory Mock DB.');
-    return;
+    console.error('CRITICAL ERROR: MONGO_URI is not defined in environment variables.');
+    process.exit(1);
   }
 
   try {
-    await mongoose.connect(process.env.MONGO_URI, {
-      useNewUrlParser: true,
-      useUnifiedTopology: true
-    });
-    console.log('MongoDB Connected');
+    const conn = await mongoose.connect(process.env.MONGO_URI);
+    console.log(`MongoDB Connected: ${conn.connection.host}`);
   } catch (error) {
-    console.warn('MongoDB connection failed. Switching to In-Memory Mock DB.', error.message);
+    console.error(`CRITICAL ERROR: MongoDB connection failed. ${error.message}`);
+    process.exit(1);
   }
 };
 
