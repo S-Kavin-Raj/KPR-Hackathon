@@ -12,14 +12,22 @@ export const AuthProvider = ({ children }) => {
     return savedUser ? JSON.parse(savedUser) : null;
   });
   const [token, setToken] = useState(() => localStorage.getItem('resqai_token') || null);
-  const [theme, setTheme] = useState(() => localStorage.getItem('resqai_theme') || 'dark');
+  const [theme, setTheme] = useState(() => localStorage.getItem('theme') || 'dark');
   const [isOnline, setIsOnline] = useState(navigator.onLine);
   const [isSocketConnected, setIsSocketConnected] = useState(false);
   const [socket, setSocket] = useState(null);
 
   useEffect(() => {
+    // Determine whether to add or remove dark class based on theme state
+    if (theme === 'dark') {
+      document.documentElement.classList.add('dark');
+    } else {
+      document.documentElement.classList.remove('dark');
+    }
+    // Update data attribute for any potential legacy CSS usages as fallback, though mainly use classList for Tailwind
     document.documentElement.setAttribute('data-theme', theme);
-    localStorage.setItem('resqai_theme', theme);
+    // Persist to localStorage with the requested key
+    localStorage.setItem('theme', theme);
   }, [theme]);
 
   // Network & Socket Connection
@@ -46,7 +54,9 @@ export const AuthProvider = ({ children }) => {
     };
   }, [token]);
 
-  const toggleTheme = () => setTheme(prev => prev === 'dark' ? 'light' : 'dark');
+  const toggleTheme = () => {
+    setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
+  };
 
   const login = (userData, jwtToken) => {
     setUser(userData);

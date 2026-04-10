@@ -34,10 +34,10 @@ export default function AdminDashboard() {
     <div className="max-w-7xl mx-auto py-8">
       <header className="mb-10 flex justify-between items-end">
         <div>
-          <h1 className="text-3xl font-black text-white tracking-tight">Command Center Analytics</h1>
-          <p className="text-gray-400 mt-2">Live systemic oversight and fleet deployment</p>
+          <h1 className="text-3xl font-black text-gray-900 dark:text-white tracking-tight">Command Center Analytics</h1>
+          <p className="text-gray-600 dark:text-gray-400 mt-2">Live systemic oversight and fleet deployment</p>
         </div>
-        <div className="flex bg-[#111827] rounded-full px-4 py-2 border border-blue-900 items-center gap-2 shadow-[0_0_15px_rgba(37,99,235,0.2)]">
+        <div className="flex bg-white dark:bg-[#111827] rounded-full px-4 py-2 border border-blue-900 items-center gap-2 shadow-[0_0_15px_rgba(37,99,235,0.2)]">
           <div className="w-2 h-2 rounded-full bg-blue-500 animate-pulse"></div>
           <span className="text-sm font-bold text-blue-400 tracking-wider uppercase">Live Connection</span>
         </div>
@@ -58,7 +58,7 @@ export default function AdminDashboard() {
                </div>
              </div>
              <p className="text-gray-500 text-xs font-bold uppercase tracking-wider">{stat.label}</p>
-             <p className="text-4xl font-black text-white mt-1">{stat.value}</p>
+             <p className="text-4xl font-black text-gray-900 dark:text-white mt-1">{stat.value}</p>
           </Card>
         ))}
       </div>
@@ -66,7 +66,7 @@ export default function AdminDashboard() {
       {/* Charts Row */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
          <Card className="p-6 lg:col-span-2">
-           <h3 className="text-gray-400 font-bold tracking-wider mb-6 uppercase text-sm">Incident Volume (Today)</h3>
+           <h3 className="text-gray-600 dark:text-gray-400 font-bold tracking-wider mb-6 uppercase text-sm">Incident Volume (Today)</h3>
            <div className="h-64 w-full">
              <ResponsiveContainer width="100%" height="100%">
                <AreaChart data={historyData}>
@@ -81,7 +81,7 @@ export default function AdminDashboard() {
          </Card>
          
          <Card className="p-6">
-           <h3 className="text-gray-400 font-bold tracking-wider mb-2 uppercase text-sm">Distribution by Type</h3>
+           <h3 className="text-gray-600 dark:text-gray-400 font-bold tracking-wider mb-2 uppercase text-sm">Distribution by Type</h3>
            <div className="h-64 w-full flex items-center justify-center relative">
              <ResponsiveContainer width="100%" height="100%">
                <PieChart>
@@ -92,7 +92,7 @@ export default function AdminDashboard() {
                </PieChart>
              </ResponsiveContainer>
              <div className="absolute text-center">
-                <span className="text-3xl font-black text-white block leading-none">124</span>
+                <span className="text-3xl font-black text-gray-900 dark:text-white block leading-none">124</span>
                 <span className="text-[10px] text-gray-500 font-bold uppercase tracking-widest">Total</span>
              </div>
            </div>
@@ -101,13 +101,13 @@ export default function AdminDashboard() {
 
       {/* Table */}
       <Card className="overflow-hidden">
-        <div className="p-6 border-b border-gray-800 bg-[#0B0F1A]">
-          <h2 className="text-xl font-bold text-white mb-1">Live Incident Telemetry Feed</h2>
-          <p className="text-xs text-gray-400">Updates arrive via secure WebSockets</p>
+        <div className="p-6 border-b border-gray-200 dark:border-gray-800 bg-white dark:bg-[#0B0F1A]">
+          <h2 className="text-xl font-bold text-gray-900 dark:text-white mb-1">Live Incident Telemetry Feed</h2>
+          <p className="text-xs text-gray-600 dark:text-gray-400">Updates arrive via secure WebSockets</p>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left">
-            <thead className="bg-[#111827] text-gray-500 text-xs uppercase font-bold tracking-wider">
+            <thead className="bg-white dark:bg-[#111827] text-gray-500 text-xs uppercase font-bold tracking-wider">
               <tr>
                 <th className="p-5">ID / Fingerprint</th>
                 <th className="p-5">Severity</th>

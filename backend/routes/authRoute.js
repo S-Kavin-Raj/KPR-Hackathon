@@ -2,101 +2,118 @@ const express = require('express');
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
+const { authMiddleware } = require('../middleware/authMiddleware');
 
 const router = express.Router();
 
 const JWT_SECRET = process.env.JWT_SECRET || 'supersecret123';
-const REFRESH_SECRET = process.env.REFRESH_TOKEN_SECRET || 'supersecretrefresh123';
 
-const generateTokens = (userPayload) => {
-  const accessToken = jwt.sign(userPayload, JWT_SECRET, { expiresIn: '15m' });
-  const refreshToken = jwt.sign(userPayload, REFRESH_SECRET, { expiresIn: '7d' });
-  return { accessToken, refreshToken };
+// Helper for password validation
+const isValidPassword = (password) => {
+  // min 8 chars, 1 uppercase, 1 number, 1 special character
+  const regex = /^(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&#^.])[A-Za-z\d@$!%*?&#^.]{8,}$/;
+  return regex.test(password);
 };
 
+// 1. USER REGISTRATION
 router.post('/register', async (req, res) => {
   try {
-    const { name, email, phone, password, role, emergencyContacts, medicalInfo } = req.body;
-    
-    // Strict Database Mode
-    if (!email && !phone) {
-      return res.status(400).json({ error: 'Email or Phone is required' });
+    const { username, email, password, role } = req.body;
+
+    if (!username || username.length < 3) {
+      return res.status(400).json({ error: 'Username is required and must be at least 3 characters long' });
     }
 
-    const query = email ? { email } : { phone };
-    const existingUser = await User.findOne(query);
-    if (existingUser) return res.status(400).json({ error: 'User already exists' });
+    const emailRegex = /^\S+@\S+\.\S+$/;
+    if (!email || !emailRegex.test(email)) {
+      return res.status(400).json({ error: 'Valid email is required' });
+    }
 
-    const hashedPassword = await bcrypt.hash(password, 10);
+    if (!password || !isValidPassword(password)) {
+      return res.status(400).json({ error: 'Password must be at least 8 characters, include 1 uppercase, 1 number, and 1 special character' });
+    }
+
+    // Ensure uniqueness
+    const existingUser = await User.findOne({ 
+      $or: [{ email }, { username }] 
+    });
+
+    if (existingUser) {
+      if (existingUser.email === email) {
+        return res.status(400).json({ error: 'Email already exists' });
+      }
+      if (existingUser.username === username) {
+        return res.status(400).json({ error: 'Username already exists' });
+      }
+    }
+
+    const saltRounds = 10;
+    const hashedPassword = await bcrypt.hash(password, saltRounds);
+
+    const userRole = (role === 'hospital' || role === 'user') ? role : 'user';
+
     const user = new User({ 
-      name, 
+      username, 
       email, 
-      phone, 
       password: hashedPassword, 
-      role,
-      emergencyContacts: emergencyContacts || [],
-      medicalInfo: medicalInfo || {}
+      role: userRole
     });
     
     await user.save();
     
-    res.status(201).json({ message: 'User registered', userId: user._id });
+    res.status(201).json({ message: 'User registered successfully', userId: user._id });
   } catch (error) {
+    if (error.name === 'ValidationError') {
+      return res.status(400).json({ error: 'Validation failed', details: error.message });
+    }
     res.status(500).json({ error: 'Registration failed', details: error.message });
   }
 });
 
+// 2. USER LOGIN
 router.post('/login', async (req, res) => {
   try {
-    const { email, phone, password } = req.body;
+    const { email, password } = req.body;
     
-    const query = email ? { email } : { phone };
-    if (!query.email && !query.phone) {
-       return res.status(400).json({ error: 'Email or phone required for login' });
+    if (!email || !password) {
+       return res.status(400).json({ error: 'Email and password are required' });
     }
 
-    const user = await User.findOne(query);
+    const user = await User.findOne({ email });
 
     if (!user) return res.status(400).json({ error: 'Invalid credentials' });
 
     const isMatch = await bcrypt.compare(password, user.password);
     if (!isMatch) return res.status(400).json({ error: 'Invalid credentials' });
 
-    const { accessToken, refreshToken } = generateTokens({ id: user._id, role: user.role });
+    // Generate JWT token (30 minutes expiry)
+    const token = jwt.sign(
+      { id: user._id, role: user.role }, 
+      JWT_SECRET, 
+      { expiresIn: '30m' }
+    );
 
-    res.json({ token: accessToken, refreshToken, role: user.role, name: user.name, id: user._id });
+    res.json({ 
+      message: 'Login successful', 
+      token, 
+      role: user.role, 
+      username: user.username, 
+      id: user._id 
+    });
   } catch (error) {
     res.status(500).json({ error: 'Login failed', details: error.message });
   }
 });
 
-router.post('/refresh', (req, res) => {
-  const { token } = req.body;
-  if (!token) return res.status(401).json({ error: 'Refresh token required' });
-
+// 5. PROTECTED ROUTES (Bonus implementation example)
+router.get('/me', authMiddleware, async (req, res) => {
   try {
-    const decoded = jwt.verify(token, REFRESH_SECRET);
-    const newTokens = generateTokens({ id: decoded.id, role: decoded.role });
-    res.json({ token: newTokens.accessToken, refreshToken: newTokens.refreshToken });
-  } catch (err) {
-    res.status(403).json({ error: 'Invalid or expired refresh token' });
-  }
-});
-
-router.get('/me', async (req, res) => {
-  try {
-    const authHeader = req.headers.authorization;
-    if (!authHeader) return res.status(401).json({ error: 'No token' });
-    
-    const token = authHeader.split(' ')[1];
-    const decoded = jwt.verify(token, JWT_SECRET);
-    
-    const user = await User.findById(decoded.id).select('-password');
+    const user = await User.findById(req.user.id).select('-password');
     if (!user) return res.status(404).json({ error: 'User not found' });
     
     res.json(user);
   } catch(error) {
-    res.status(401).json({ error: 'Unauthorized', details: error.message });
+    res.status(500).json({ error: 'Failed to fetch user', details: error.message });
   }
 });
 

@@ -80,7 +80,7 @@ router.put('/:id/status', authMiddleware, roleMiddleware(['responder', 'admin'])
 router.get('/', authMiddleware, async (req, res) => {
   try {
     // Return all Mongoose incidents sorted by newest
-    const incidents = await Incident.find().populate('victimId', 'name email phone').sort({ createdAt: -1 });
+    const incidents = await Incident.find().populate('victimId', 'username email role').sort({ createdAt: -1 });
     res.json({ incidents });
   } catch (error) {
     res.status(500).json({ error: 'Fetch failed', details: error.message });

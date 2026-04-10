@@ -20,6 +20,11 @@ export default function useDetection() {
     lat: null, lng: null, speed: 0, accel: { x: '0.00', y: '0.00', z: '0.00', mag: '0.00' }
   });
 
+  // Smartwatch real state
+  const [watchConnected, setWatchConnected] = useState(false);
+  const [watchHR, setWatchHR] = useState(null);
+  const [watchMovement, setWatchMovement] = useState(null);
+
   const [chartData, setChartData] = useState([]);
 
   const historyRef = useRef([]);
@@ -140,7 +145,13 @@ export default function useDetection() {
           setConfidence(conf);
 
           if (conf > 80 && hasStillness) {
-            triggerAlert();
+             // Smartwatch Verification logic:
+             // IF: crash detected (phone sensors) AND (heart rate > 130 OR movement = "No Movement") -> trigger P1
+             if (!watchConnected) {
+               triggerAlert();
+             } else if (watchHR > 130 || watchMovement === 'No Movement') {
+               triggerAlert();
+             }
           }
         }
       }
@@ -206,6 +217,7 @@ export default function useDetection() {
     isDetecting, startDetection: () => setIsDetecting(true), stopDetection: () => setIsDetecting(false), 
     alertLevel, setAlertLevel, permissions, requestPermissions, sensorData, 
     chartData, demoMode, setDemoMode: (val) => { setDemoMode(val); setDemoStep(0); }, 
-    runStoryMode, demoStep, confidence, calibrateSensors, isCalibrating, resetSystem
+    runStoryMode, demoStep, confidence, calibrateSensors, isCalibrating, resetSystem,
+    watchConnected, setWatchConnected, watchHR, setWatchHR, watchMovement, setWatchMovement
   };
 }

@@ -51,18 +51,18 @@ export default function Login() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[#0B0F1A] px-4 selection:bg-red-500/30">
-      <div className="bg-[#111827] p-10 rounded-3xl border border-gray-800 max-w-md w-full shadow-2xl relative overflow-hidden">
+    <div className="min-h-screen flex items-center justify-center bg-white dark:bg-[#0B0F1A] px-4 selection:bg-red-500/30">
+      <div className="bg-white dark:bg-[#111827] p-10 rounded-3xl border border-gray-200 dark:border-gray-800 max-w-md w-full shadow-2xl relative overflow-hidden">
         
         <div className="absolute -top-24 -right-24 w-48 h-48 bg-red-600/10 rounded-full blur-3xl"></div>
         <div className="absolute -bottom-24 -left-24 w-48 h-48 bg-blue-600/10 rounded-full blur-3xl"></div>
 
         <div className="text-center mb-8 relative z-10">
           <div className="w-16 h-16 bg-gradient-to-br from-red-600 to-orange-500 rounded-2xl flex items-center justify-center mx-auto mb-6 shadow-[0_0_30px_rgba(220,38,38,0.4)]">
-            <ShieldAlert className="w-8 h-8 text-white" />
+            <ShieldAlert className="w-8 h-8 text-gray-900 dark:text-white" />
           </div>
-          <h2 className="text-4xl font-black text-white tracking-tight">Access RESQAI</h2>
-          <p className="text-gray-400 mt-2 text-sm">Enter the emergency response platform.</p>
+          <h2 className="text-4xl font-black text-gray-900 dark:text-white tracking-tight">Access RESQAI</h2>
+          <p className="text-gray-600 dark:text-gray-400 mt-2 text-sm">Enter the emergency response platform.</p>
         </div>
         
         {error && (
@@ -78,7 +78,7 @@ export default function Login() {
               type="email" 
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full px-5 py-4 bg-[#0B0F1A] border border-gray-700 rounded-xl focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none text-white transition text-sm"
+              className="w-full px-5 py-4 bg-white dark:bg-[#0B0F1A] border border-gray-200 dark:border-gray-700 rounded-xl focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none text-gray-900 dark:text-white transition text-sm"
               placeholder="user@resqai.com"
               required 
             />
@@ -89,7 +89,7 @@ export default function Login() {
               type="password" 
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full px-5 py-4 bg-[#0B0F1A] border border-gray-700 rounded-xl focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none text-white transition text-sm"
+              className="w-full px-5 py-4 bg-white dark:bg-[#0B0F1A] border border-gray-200 dark:border-gray-700 rounded-xl focus:border-blue-500 focus:ring-1 focus:ring-blue-500 outline-none text-gray-900 dark:text-white transition text-sm"
               placeholder="••••••••"
               required 
             />
@@ -98,14 +98,14 @@ export default function Login() {
           <button 
             type="submit" 
             disabled={loading}
-            className={`w-full flex justify-center items-center gap-2 bg-blue-600 hover:bg-blue-500 text-white font-bold py-4 rounded-xl shadow-[0_0_20px_rgba(37,99,235,0.4)] transition transform active:scale-[0.98] ${loading ? 'opacity-70 pointer-events-none' : ''}`}
+            className={`w-full flex justify-center items-center gap-2 bg-blue-600 hover:bg-blue-500 text-gray-900 dark:text-white font-bold py-4 rounded-xl shadow-[0_0_20px_rgba(37,99,235,0.4)] transition transform active:scale-[0.98] ${loading ? 'opacity-70 pointer-events-none' : ''}`}
           >
             {loading ? <span className="animate-spin w-5 h-5 border-2 border-white/50 border-t-white rounded-full"></span> : <LogIn size={20} />}
             {loading ? 'Authenticating...' : 'Secure Login'}
           </button>
         </form>
 
-        <div className="mt-8 pt-6 border-t border-gray-800 text-center relative z-10 text-sm">
+        <div className="mt-8 pt-6 border-t border-gray-200 dark:border-gray-800 text-center relative z-10 text-sm">
            <span className="text-gray-500">Need an account?</span>{' '}
            <Link to="/auth/register" className="text-blue-400 hover:text-blue-300 font-semibold underline">Register here</Link>
         </div>

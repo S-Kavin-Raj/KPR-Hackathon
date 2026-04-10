@@ -113,10 +113,10 @@ export default function VictimDashboard() {
 
       <header className="mb-6 flex flex-col md:flex-row md:justify-between md:items-end gap-4">
         <div>
-          <h1 className="text-3xl font-black text-white tracking-tight">Status Overview</h1>
-          <p className="text-gray-400 mt-1 flex items-center gap-2">
+          <h1 className="text-3xl font-black text-gray-900 dark:text-white tracking-tight">Status Overview</h1>
+          <p className="text-gray-600 dark:text-gray-400 mt-1 flex items-center gap-2">
              Multi-signal & Voice monitoring active 
-             <button onClick={calibrateSensors} disabled={isCalibrating || alertLevel !== 'safe'} className="ml-2 px-2 py-1 bg-gray-800 hover:bg-gray-700 text-xs text-white rounded transition flex items-center gap-1 disabled:opacity-50">
+             <button onClick={calibrateSensors} disabled={isCalibrating || alertLevel !== 'safe'} className="ml-2 px-2 py-1 bg-gray-100 dark:bg-gray-800 hover:bg-gray-700 text-xs text-gray-900 dark:text-white rounded transition flex items-center gap-1 disabled:opacity-50">
                <Crosshair size={10} className={isCalibrating ? 'animate-spin' : ''}/> {isCalibrating ? 'Calibrating...' : 'Calibrate Sensativity'}
              </button>
           </p>
@@ -127,16 +127,16 @@ export default function VictimDashboard() {
            {alertLevel !== 'safe' && (
               <button 
                 onClick={() => { resetSystem(); window.speechSynthesis.cancel(); }}
-                className="bg-red-500 hover:bg-red-400 text-white text-xs font-bold px-4 py-1.5 rounded-full uppercase tracking-widest shadow-lg animate-pulse whitespace-nowrap"
+                className="bg-red-500 hover:bg-red-400 text-gray-900 dark:text-white text-xs font-bold px-4 py-1.5 rounded-full uppercase tracking-widest shadow-lg animate-pulse whitespace-nowrap"
               >
                 Reset System
               </button>
            )}
 
            {/* Demo Toggle */}
-           <div className="bg-[#111827] border border-gray-700 rounded-full px-1 py-1 flex shadow-lg">
-             <button onClick={() => setDemoMode(false)} className={`px-4 py-1.5 rounded-full text-xs font-bold transition ${!demoMode ? 'bg-blue-600 text-white' : 'text-gray-500 hover:text-white'}`}>Live Feed</button>
-             <button onClick={() => setDemoMode(true)} className={`px-4 py-1.5 rounded-full text-xs font-bold transition flex items-center gap-1 ${demoMode ? 'bg-purple-600 text-white' : 'text-gray-500 hover:text-white'}`}><TestTube size={12}/> Story Mode</button>
+           <div className="bg-white dark:bg-[#111827] border border-gray-200 dark:border-gray-700 rounded-full px-1 py-1 flex shadow-lg">
+             <button onClick={() => setDemoMode(false)} className={`px-4 py-1.5 rounded-full text-xs font-bold transition ${!demoMode ? 'bg-blue-600 text-gray-900 dark:text-white' : 'text-gray-500 hover:text-white'}`}>Live Feed</button>
+             <button onClick={() => setDemoMode(true)} className={`px-4 py-1.5 rounded-full text-xs font-bold transition flex items-center gap-1 ${demoMode ? 'bg-purple-600 text-gray-900 dark:text-white' : 'text-gray-500 hover:text-white'}`}><TestTube size={12}/> Story Mode</button>
            </div>
            <Badge status={(isDetecting || demoMode) ? 'P3' : 'resolved'} text={(isDetecting || demoMode) ? 'ACTIVE' : 'PAUSED'} />
         </div>
@@ -147,9 +147,9 @@ export default function VictimDashboard() {
           <div className="flex items-start gap-4">
              <AlertTriangle className="w-8 h-8 text-yellow-500 flex-shrink-0" />
              <div>
-               <h3 className="font-bold text-white mb-2">Location & Motion Required</h3>
+               <h3 className="font-bold text-gray-900 dark:text-white mb-2">Location & Motion Required</h3>
                <p className="text-sm text-gray-300 mb-4">In strictly Real mode, RESQAI requires both GPS and Device Motion authorizations to autonomously detect crashes and geolocate you.</p>
-               <button onClick={requestPermissions} className="flex items-center gap-2 bg-yellow-600 hover:bg-yellow-500 text-white px-4 py-2 rounded-lg font-bold text-sm transition">
+               <button onClick={requestPermissions} className="flex items-center gap-2 bg-yellow-600 hover:bg-yellow-500 text-gray-900 dark:text-white px-4 py-2 rounded-lg font-bold text-sm transition">
                  <Unlock size={16} /> Enable Device Sensors
                </button>
              </div>
@@ -159,38 +159,38 @@ export default function VictimDashboard() {
 
       {/* Hardware Monitoring & Analytics Block */}
       <div className="grid grid-cols-1 lg:grid-cols-5 gap-6 mb-8 mt-4">
-        <Card className="p-4 bg-[#0B0F1A] border-gray-800 lg:col-span-2 flex flex-col justify-between relative overflow-hidden">
+        <Card className="p-4 bg-white dark:bg-[#0B0F1A] border-gray-200 dark:border-gray-800 lg:col-span-2 flex flex-col justify-between relative overflow-hidden">
           <h3 className="text-xs uppercase font-bold text-gray-500 tracking-widest mb-3 flex items-center justify-between">
             {demoMode ? 'Story Mode Telemetry' : 'Hardware Debug Panel'}
             <span className="flex items-center gap-1 text-[10px] text-green-400"><Activity size={12}/> LIVE 60HZ</span>
           </h3>
           <div className="grid grid-cols-2 gap-3 mb-3">
-             <div className="bg-[#111827] p-3 rounded-lg border border-gray-700">
+             <div className="bg-white dark:bg-[#111827] p-3 rounded-lg border border-gray-200 dark:border-gray-700">
                <div className="text-[10px] text-gray-500 flex items-center gap-1 mb-1"><MapPin size={10}/> LAT</div>
-               <div className="text-sm font-mono text-white">{typeof sensorData.lat === 'number' ? sensorData.lat.toFixed(5) : '--'}</div>
+               <div className="text-sm font-mono text-gray-900 dark:text-white">{typeof sensorData.lat === 'number' ? sensorData.lat.toFixed(5) : '--'}</div>
              </div>
-             <div className="bg-[#111827] p-3 rounded-lg border border-gray-700">
+             <div className="bg-white dark:bg-[#111827] p-3 rounded-lg border border-gray-200 dark:border-gray-700">
                <div className="text-[10px] text-gray-500 flex items-center gap-1 mb-1"><MapPin size={10}/> LNG</div>
-               <div className="text-sm font-mono text-white">{typeof sensorData.lng === 'number' ? sensorData.lng.toFixed(5) : '--'}</div>
+               <div className="text-sm font-mono text-gray-900 dark:text-white">{typeof sensorData.lng === 'number' ? sensorData.lng.toFixed(5) : '--'}</div>
              </div>
-             <div className="bg-[#111827] p-3 rounded-lg border border-gray-700">
+             <div className="bg-white dark:bg-[#111827] p-3 rounded-lg border border-gray-200 dark:border-gray-700">
                <div className="text-[10px] text-gray-500 flex items-center gap-1 mb-1"><FastForward size={10}/> VELOCITY</div>
                <div className="text-sm font-mono text-blue-400">{typeof sensorData.speed === 'number' ? `${sensorData.speed.toFixed(1)} m/s` : '0 m/s'}</div>
              </div>
-             <div className={`bg-[#111827] p-3 rounded-lg border transition-colors ${sensorData.accel.mag > 20 ? 'border-red-500' : 'border-gray-700'}`}>
+             <div className={`bg-white dark:bg-[#111827] p-3 rounded-lg border transition-colors ${sensorData.accel.mag > 20 ? 'border-red-500' : 'border-gray-200 dark:border-gray-700'}`}>
                <div className="text-[10px] text-gray-500 flex items-center gap-1 mb-1"><Activity size={10}/> G-FORCE</div>
                <div className="text-sm font-mono text-red-400">{sensorData.accel.mag} m/s²</div>
              </div>
           </div>
           
-          <div className="text-xs font-bold text-gray-400 uppercase tracking-widest mt-auto flex items-center justify-between">
+          <div className="text-xs font-bold text-gray-600 dark:text-gray-400 uppercase tracking-widest mt-auto flex items-center justify-between">
              Crash Confidence Index
-             <div className={`px-2 py-1 rounded bg-[#111827] font-black border ${getConfColor(confidence)}`}>{confidence}%</div>
+             <div className={`px-2 py-1 rounded bg-white dark:bg-[#111827] font-black border ${getConfColor(confidence)}`}>{confidence}%</div>
           </div>
         </Card>
 
         {/* Live Vector Charts */}
-        <Card className="p-4 bg-[#0B0F1A] border-gray-800 lg:col-span-3 flex flex-col pt-0 h-[250px]">
+        <Card className="p-4 bg-white dark:bg-[#0B0F1A] border-gray-200 dark:border-gray-800 lg:col-span-3 flex flex-col pt-0 h-[250px]">
            <h3 className="text-xs uppercase font-bold text-gray-500 tracking-widest mb-1 mt-4">Kinetic Energy Stream</h3>
            <div className="flex-1 w-full min-h-[160px] h-full relative">
              <ResponsiveContainer width="100%" height="100%">
@@ -220,17 +220,17 @@ export default function VictimDashboard() {
                    <div className="flex-1">
                      <h3 className="font-bold text-purple-400 mb-4 flex items-center gap-2"><TestTube size={18}/> Guided Feature Story Mode</h3>
                      <div className="flex gap-4">
-                       <div className={`flex-1 p-3 rounded-lg border ${demoStep >= 1 ? 'border-blue-500 bg-blue-500/10' : 'border-gray-700 bg-[#111827]'}`}>
+                       <div className={`flex-1 p-3 rounded-lg border ${demoStep >= 1 ? 'border-blue-500 bg-blue-500/10' : 'border-gray-200 dark:border-gray-700 bg-white dark:bg-[#111827]'}`}>
                          <div className="text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-1">Step 1</div>
-                         <div className={`text-sm font-bold ${demoStep >= 1 ? 'text-blue-400' : 'text-gray-400'}`}>Normal Movement</div>
+                         <div className={`text-sm font-bold ${demoStep >= 1 ? 'text-blue-400' : 'text-gray-600 dark:text-gray-400'}`}>Normal Movement</div>
                        </div>
-                       <div className={`flex-1 p-3 rounded-lg border ${demoStep >= 2 ? 'border-orange-500 bg-orange-500/10' : 'border-gray-700 bg-[#111827]'}`}>
+                       <div className={`flex-1 p-3 rounded-lg border ${demoStep >= 2 ? 'border-orange-500 bg-orange-500/10' : 'border-gray-200 dark:border-gray-700 bg-white dark:bg-[#111827]'}`}>
                          <div className="text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-1">Step 2</div>
-                         <div className={`text-sm font-bold ${demoStep >= 2 ? 'text-orange-400' : 'text-gray-400'}`}>Trauma Impact</div>
+                         <div className={`text-sm font-bold ${demoStep >= 2 ? 'text-orange-400' : 'text-gray-600 dark:text-gray-400'}`}>Trauma Impact</div>
                        </div>
-                       <div className={`flex-1 p-3 rounded-lg border ${demoStep >= 3 ? 'border-red-500 bg-red-500/10' : 'border-gray-700 bg-[#111827]'}`}>
+                       <div className={`flex-1 p-3 rounded-lg border ${demoStep >= 3 ? 'border-red-500 bg-red-500/10' : 'border-gray-200 dark:border-gray-700 bg-white dark:bg-[#111827]'}`}>
                          <div className="text-[10px] font-bold text-gray-500 uppercase tracking-widest mb-1">Step 3</div>
-                         <div className={`text-sm font-bold ${demoStep >= 3 ? 'text-red-400' : 'text-gray-400'}`}>Stillness & Alert</div>
+                         <div className={`text-sm font-bold ${demoStep >= 3 ? 'text-red-400' : 'text-gray-600 dark:text-gray-400'}`}>Stillness & Alert</div>
                        </div>
                      </div>
                    </div>
@@ -243,7 +243,7 @@ export default function VictimDashboard() {
 
             <Card className={`flex flex-col items-center justify-center py-16 mb-6 relative overflow-hidden ${(!isDetecting && !demoMode) ? 'opacity-50 pointer-events-none' : ''}`}>
               <div className="absolute inset-0 bg-blue-500/5 mix-blend-overlay"></div>
-              <div className={`w-40 h-40 rounded-full border-4 flex items-center justify-center relative shadow-lg bg-[#0B0F1A] ${(isDetecting || demoMode) ? 'border-green-400/20 shadow-[0_0_50px_rgba(74,222,128,0.15)]' : 'border-gray-700'}`}>
+              <div className={`w-40 h-40 rounded-full border-4 flex items-center justify-center relative shadow-lg bg-white dark:bg-[#0B0F1A] ${(isDetecting || demoMode) ? 'border-green-400/20 shadow-[0_0_50px_rgba(74,222,128,0.15)]' : 'border-gray-200 dark:border-gray-700'}`}>
                 <Activity className={`w-16 h-16 ${(isDetecting || demoMode) ? 'text-green-400' : 'text-gray-600'}`} />
                 {(isDetecting || demoMode) && (
                   <motion.div 
@@ -253,10 +253,10 @@ export default function VictimDashboard() {
                   />
                 )}
               </div>
-              <h3 className="mt-8 text-2xl font-bold text-white tracking-wide">
+              <h3 className="mt-8 text-2xl font-bold text-gray-900 dark:text-white tracking-wide">
                  {(isDetecting || demoMode) ? 'Protection Matrix Active' : 'Sensors Disabled'}
               </h3>
-              <p className="text-gray-400 text-center mt-2 px-6 max-w-sm">
+              <p className="text-gray-600 dark:text-gray-400 text-center mt-2 px-6 max-w-sm">
                  {(isDetecting || demoMode) ? 'Physics processor is parsing live environment variables mapping vector anomalies.' : 'Grant permissions to enable autonomous hardware tracking.'}
               </p>
             </Card>
@@ -270,18 +270,18 @@ export default function VictimDashboard() {
         {alertLevel === 'popup' && (
           <motion.div 
             initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}
-            className="bg-[#111827] border-l-8 border-yellow-500 p-8 rounded-2xl text-center shadow-2xl relative z-10"
+            className="bg-white dark:bg-[#111827] border-l-8 border-yellow-500 p-8 rounded-2xl text-center shadow-2xl relative z-10"
           >
             {/* Incident Validation Timeline Graphic */}
             <div className="flex justify-center items-center gap-2 mb-8">
-               <div className="w-8 h-8 rounded-full bg-green-500 flex items-center justify-center text-white shadow-[0_0_10px_#22c55e]"><CheckCircle2 size={16}/></div>
+               <div className="w-8 h-8 rounded-full bg-green-500 flex items-center justify-center text-gray-900 dark:text-white shadow-[0_0_10px_#22c55e]"><CheckCircle2 size={16}/></div>
                <div className="h-1 w-8 bg-green-500"></div>
-               <div className="w-8 h-8 rounded-full bg-green-500 flex items-center justify-center text-white shadow-[0_0_10px_#22c55e]"><CheckCircle2 size={16}/></div>
+               <div className="w-8 h-8 rounded-full bg-green-500 flex items-center justify-center text-gray-900 dark:text-white shadow-[0_0_10px_#22c55e]"><CheckCircle2 size={16}/></div>
                <div className="h-1 w-8 bg-yellow-500 animate-pulse"></div>
                <div className="w-8 h-8 rounded-full bg-yellow-500 flex items-center justify-center text-[#111827] animate-pulse font-black shadow-[0_0_10px_#eab308]">3</div>
             </div>
 
-            <h3 className="text-3xl font-bold text-white mb-3">Trauma Profile Detected</h3>
+            <h3 className="text-3xl font-bold text-gray-900 dark:text-white mb-3">Trauma Profile Detected</h3>
             <div className="text-yellow-400 font-black mb-4">94% Neural Confidence Verification</div>
             <p className="text-gray-300 mb-8 max-w-sm mx-auto text-lg leading-relaxed">
               Significant kinematic force registered. If you do not explicitly interact, automated dispatch protocols will initiate immediately.
@@ -294,7 +294,7 @@ export default function VictimDashboard() {
             <div className="flex gap-4">
               <button 
                 onClick={() => { resetSystem(); window.speechSynthesis.cancel(); }}
-                className="flex-1 bg-gray-800 hover:bg-gray-700 text-white py-4 rounded-xl font-bold border border-gray-600 transition shadow-lg shadow-gray-900/50"
+                className="flex-1 bg-gray-100 dark:bg-gray-800 hover:bg-gray-700 text-gray-900 dark:text-white py-4 rounded-xl font-bold border border-gray-600 transition shadow-lg shadow-gray-900/50"
               >
                 I'm Unharmed
               </button>
@@ -307,11 +307,11 @@ export default function VictimDashboard() {
           <motion.div 
             initial={{ scale: 0.95, opacity: 0, y: 30 }} animate={{ scale: 1, opacity: 1, y: 0 }}
           >
-            <Card className="p-8 text-center border-red-500 bg-[#111827] shadow-[0_0_80px_rgba(239,68,68,0.2)]">
+            <Card className="p-8 text-center border-red-500 bg-white dark:bg-[#111827] shadow-[0_0_80px_rgba(239,68,68,0.2)]">
               <div className="w-24 h-24 bg-red-600 rounded-full flex items-center justify-center mx-auto mb-6 animate-[ping_2s_infinite]">
-                <PhoneCall className="w-12 h-12 text-white" />
+                <PhoneCall className="w-12 h-12 text-gray-900 dark:text-white" />
               </div>
-              <h3 className="text-3xl font-bold text-white mb-3 tracking-tight">P1 Signal Locked</h3>
+              <h3 className="text-3xl font-bold text-gray-900 dark:text-white mb-3 tracking-tight">P1 Signal Locked</h3>
               <p className="text-red-300 text-lg mb-6 max-w-md mx-auto">
                 First Responders are tracking your exact telemetry coordinates. Keep lines clear.
               </p>
@@ -322,7 +322,7 @@ export default function VictimDashboard() {
                  </div>
               )}
               
-              <div className="bg-[#0B0F1A] p-5 rounded-xl border border-gray-700 mb-8 text-left max-w-sm mx-auto flex items-center justify-center shadow-inner mt-4">
+              <div className="bg-white dark:bg-[#0B0F1A] p-5 rounded-xl border border-gray-200 dark:border-gray-700 mb-8 text-left max-w-sm mx-auto flex items-center justify-center shadow-inner mt-4">
                  <div className="flex flex-col items-center gap-2">
                    <div className="flex items-center gap-3">
                      <div className="w-3 h-3 bg-red-500 rounded-full shadow-[0_0_10px_#ef4444] animate-[pulse_0.5s_infinite] mr-2" />
@@ -337,8 +337,8 @@ export default function VictimDashboard() {
               </div>
               
               {cancelWindow > 0 ? (
-                 <div className="text-gray-400 border-t border-gray-800 pt-6">
-                    <p className="mb-4">Hardware misfire? Recall units securely in <strong className="text-white text-lg">{cancelWindow}s</strong></p>
+                 <div className="text-gray-600 dark:text-gray-400 border-t border-gray-200 dark:border-gray-800 pt-6">
+                    <p className="mb-4">Hardware misfire? Recall units securely in <strong className="text-gray-900 dark:text-white text-lg">{cancelWindow}s</strong></p>
                     <button 
                       onClick={() => { resetSystem(); setContactsNotified(false); window.speechSynthesis.cancel(); }}
                       className="mx-auto flex items-center justify-center gap-2 text-red-500 border border-red-900/50 bg-red-950/20 hover:bg-red-500/10 px-6 py-3 rounded-xl font-bold transition"
@@ -349,7 +349,7 @@ export default function VictimDashboard() {
               ) : (
                 <div className="mt-6 p-4 bg-blue-950/30 border border-blue-900/50 rounded-xl">
                   <p className="text-blue-400 font-bold uppercase tracking-widest text-sm flex items-center justify-center gap-2"><MapPin size={16}/> Responders Dispatched</p>
-                  <p className="text-gray-400 text-xs mt-1">Help is en route. Switch to Live Map layer to coordinate.</p>
+                  <p className="text-gray-600 dark:text-gray-400 text-xs mt-1">Help is en route. Switch to Live Map layer to coordinate.</p>
                 </div>
               )}
             </Card>

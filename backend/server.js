@@ -50,6 +50,23 @@ app.use((err, req, res, next) => {
   res.status(500).json({ error: 'Server error', details: err.message });
 });
 
+const jwt = require('jsonwebtoken');
+
+io.use((socket, next) => {
+  const token = socket.handshake.auth.token || socket.handshake.headers['authorization'];
+  if (!token) {
+    return next(new Error('Authentication error: Token required'));
+  }
+  
+  const tokenString = token.startsWith('Bearer ') ? token.split(' ')[1] : token;
+  
+  jwt.verify(tokenString, process.env.JWT_SECRET || 'supersecret123', (err, decoded) => {
+    if (err) return next(new Error('Authentication error: Invalid Token'));
+    socket.user = decoded;
+    next();
+  });
+});
+
 io.on('connection', (socket) => {
   global.activeSockets.add(socket.id);
   io.emit('system_status', { users: global.activeSockets.size });

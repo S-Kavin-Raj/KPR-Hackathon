@@ -20,14 +20,14 @@ export default function ResponderDashboard() {
 
   return (
     <div className="max-w-5xl mx-auto py-8">
-      <h1 className="text-3xl font-black text-white tracking-tight mb-8">Active Alerts</h1>
+      <h1 className="text-3xl font-black text-gray-900 dark:text-white tracking-tight mb-8">Active Alerts</h1>
       
       {incidents.length === 0 ? (
-        <Card className="p-16 text-center border-dashed border-gray-600 bg-[#0B0F1A]">
+        <Card className="p-16 text-center border-dashed border-gray-600 bg-white dark:bg-[#0B0F1A]">
           <div className="w-16 h-16 bg-green-500/10 rounded-full flex items-center justify-center mx-auto mb-4">
              <div className="w-8 h-8 bg-green-400 rounded-full animate-ping" />
           </div>
-          <h3 className="text-xl font-bold text-white mb-2">No Active Incidents</h3>
+          <h3 className="text-xl font-bold text-gray-900 dark:text-white mb-2">No Active Incidents</h3>
           <p className="text-gray-500">All sectors are clear. Awaiting dispatch orders.</p>
         </Card>
       ) : (
@@ -40,10 +40,10 @@ export default function ResponderDashboard() {
                     <Badge status={inc.severity} />
                     <span className="text-gray-500 text-xs font-mono">{(new Date(inc.createdAt || Date.now())).toLocaleTimeString()}</span>
                   </div>
-                  <h3 className="text-xl font-bold text-white mb-2">{inc.reportedBy === 'auto' ? 'AI Auto-Detect Crash' : 'Manual SOS Reported'}</h3>
+                  <h3 className="text-xl font-bold text-gray-900 dark:text-white mb-2">{inc.reportedBy === 'auto' ? 'AI Auto-Detect Crash' : 'Manual SOS Reported'}</h3>
                   <div className="flex items-center gap-2 mt-4 text-xs">
-                     <span className="px-2 py-1 bg-gray-800 text-gray-300 rounded border border-gray-700">Status: {inc.status}</span>
-                     <span className="px-2 py-1 bg-gray-800 text-gray-300 rounded border border-gray-700">Lat: {inc.location?.lat.toFixed(4) || 'N/A'}</span>
+                     <span className="px-2 py-1 bg-gray-100 dark:bg-gray-800 text-gray-300 rounded border border-gray-200 dark:border-gray-700">Status: {inc.status}</span>
+                     <span className="px-2 py-1 bg-gray-100 dark:bg-gray-800 text-gray-300 rounded border border-gray-200 dark:border-gray-700">Lat: {inc.location?.lat.toFixed(4) || 'N/A'}</span>
                   </div>
                 </div>
                 <div 

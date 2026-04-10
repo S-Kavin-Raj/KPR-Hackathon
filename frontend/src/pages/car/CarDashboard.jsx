@@ -9,12 +9,12 @@ export default function CarDashboard() {
 
   // Landscape optimized UI matching a modern infotainment display
   return (
-    <div className="w-full h-screen bg-black text-white flex overflow-hidden">
+    <div className="w-full h-screen bg-black text-gray-900 dark:text-white flex overflow-hidden">
       {/* Sidebar Navigation */}
       <div className="w-24 bg-zinc-900 border-r border-zinc-800 flex flex-col items-center py-8 gap-8">
         <Navigation className="w-10 h-10 text-zinc-500" />
         <div className="w-12 h-12 bg-red-600 rounded-full flex items-center justify-center shadow-[0_0_15px_rgba(220,38,38,0.5)]">
-          <AlertCircle className="w-6 h-6 text-white" />
+          <AlertCircle className="w-6 h-6 text-gray-900 dark:text-white" />
         </div>
       </div>
 
@@ -37,10 +37,10 @@ export default function CarDashboard() {
               <p className="text-2xl text-zinc-300 mb-10">We noticed a sudden halt and impact. Communicating with your phone to verify your status.</p>
               
               <div className="flex gap-6">
-                <button onClick={() => setAlert(false)} className="px-8 py-6 bg-zinc-800 hover:bg-zinc-700 text-2xl font-semibold rounded-xl flex-1 text-white transition">
+                <button onClick={() => setAlert(false)} className="px-8 py-6 bg-zinc-800 hover:bg-zinc-700 text-2xl font-semibold rounded-xl flex-1 text-gray-900 dark:text-white transition">
                   I am OK (False Alarm)
                 </button>
-                <button className="px-8 py-6 bg-red-600 hover:bg-red-500 text-2xl font-semibold rounded-xl flex-1 text-white shadow-[0_0_30px_rgba(220,38,38,0.4)] transition">
+                <button className="px-8 py-6 bg-red-600 hover:bg-red-500 text-2xl font-semibold rounded-xl flex-1 text-gray-900 dark:text-white shadow-[0_0_30px_rgba(220,38,38,0.4)] transition">
                   CALL 911 / SOS
                 </button>
               </div>

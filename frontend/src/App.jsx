@@ -35,7 +35,7 @@ function App() {
     <ErrorBoundary>
       <Router>
         <AuthProvider>
-          <div className="min-h-screen bg-[#0B0F1A] text-white font-sans selection:bg-blue-500/30 selection:text-blue-200">
+          <div className="min-h-screen bg-white text-black dark:bg-[#0B1220] dark:text-white font-sans selection:bg-blue-500/30 selection:text-blue-200 transition-colors duration-200">
             <Routes>
               {/* Redirect root to login explicitly as requested */}
               <Route path="/" element={<Navigate to="/auth/login" replace />} />

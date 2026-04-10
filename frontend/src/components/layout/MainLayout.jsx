@@ -8,7 +8,7 @@ export default function MainLayout() {
   const { isOnline } = useAuth();
 
   return (
-    <div className="flex min-h-screen bg-[#0B0F1A] text-white overflow-hidden">
+    <div className="flex min-h-screen bg-gray-50 text-gray-900 dark:bg-[#0B0F1A] dark:text-white overflow-hidden transition-colors duration-200">
       <Sidebar />
       <div className="flex-1 flex flex-col h-screen overflow-hidden">
         <Navbar />
@@ -22,7 +22,7 @@ export default function MainLayout() {
         )}
 
         {/* Main Content Area */}
-        <main className="flex-1 overflow-x-hidden overflow-y-auto bg-[#0B0F1A] p-4 lg:p-8">
+        <main className="flex-1 overflow-x-hidden overflow-y-auto bg-gray-50 dark:bg-[#0B0F1A] transition-colors duration-200 p-4 lg:p-8">
           <Outlet />
         </main>
       </div>
